@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Where Is The Ball? — Interactive Explorer</title>
+  <meta name="description" content="Feeding a causal ball tracker its own previous prediction as a 10th Gaussian input channel trained with scheduled sampling." />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #182133;
+      --border: #253047;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --cyan: #38bdf8;
+      --purple: #c084fc;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --orange: #f97316;
+      --emerald: #34d399;
+      --shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+    }
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #dbe3ee;
+      --text: #0f172a;
+      --muted: #475569;
+      --cyan: #0284c7;
+      --purple: #7c3aed;
+      --amber: #d97706;
+      --rose: #e11d48;
+      --orange: #c2410c;
+      --emerald: #059669;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      transition: background 0.2s, color 0.2s;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 28px 20px 64px; }
+
+    /* Header */
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+      padding: 5px 12px; border-radius: 999px;
+      background: color-mix(in srgb, var(--cyan) 14%, transparent);
+      color: var(--cyan); border: 1px solid color-mix(in srgb, var(--cyan) 35%, transparent);
+    }
+    .theme-btn {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+    }
+    header { text-align: center; margin-bottom: 30px; }
+    h1 { font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.12; margin: 0 0 10px; letter-spacing: -0.025em; }
+    .subtitle { font-size: clamp(1rem, 1.8vw, 1.2rem); color: var(--muted); max-width: 760px; margin: 0 auto 14px; }
+    .author { font-size: 15px; font-weight: 600; margin-bottom: 18px; }
+    .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 9px 16px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      transition: transform 0.12s, border-color 0.15s;
+    }
+    .pill.primary { background: var(--cyan); color: #07131f; border-color: var(--cyan); }
+    .pill:hover { transform: translateY(-1px); border-color: var(--cyan); text-decoration: none; }
+
+    /* KPI Strip */
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 26px 0 34px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px 18px; box-shadow: var(--shadow);
+    }
+    .kpi-val { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; color: var(--cyan); }
+    .kpi-lbl { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* Cards & Sections */
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; box-shadow: var(--shadow); margin-bottom: 26px;
+    }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .card-head h2 { margin: 0; font-size: 1.25rem; letter-spacing: -0.01em; }
+    .muted { color: var(--muted); font-size: 13.5px; }
+
+    /* Controls */
+    .seg { display: inline-flex; flex-wrap: wrap; gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+    .seg button {
+      background: transparent; color: var(--muted); border: 0; padding: 6px 12px;
+      border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .seg button.active { background: var(--cyan); color: #06131f; }
+
+    /* Rally Explorer Grid */
+    .explorer-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 860px) { .explorer-grid { grid-template-columns: 1fr; } }
+    .viewport-wrap { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: #000; }
+    canvas#mainCanvas { width: 100%; height: auto; display: block; }
+    .brain-stack { display: flex; flex-direction: column; gap: 12px; }
+    .brain-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+    .brain-title { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 6px; }
+    .brain-box canvas { width: 100%; height: auto; display: block; border-radius: 8px; background: #000; }
+
+    .transport {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      margin-top: 12px; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+    }
+    .transport button {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .transport button:hover { border-color: var(--cyan); }
+    .transport input[type="range"] { flex: 1; min-width: 140px; accent-color: var(--cyan); }
+    .mono { font-family: "JetBrains Mono", "Consolas", monospace; font-size: 12.5px; }
+
+    .toggles { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600;
+      padding: 5px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); cursor: pointer;
+      user-select: none;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot.ring { background: transparent; border: 2px solid var(--text); }
+
+    .timeline-wrap { margin-top: 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+    canvas#errCanvas { width: 100%; height: 120px; display: block; cursor: pointer; }
+    .readout-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+    .readout {
+      flex: 1; min-width: 130px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font-size: 12.5px; display: flex; justify-content: space-between;
+    }
+
+    /* Benchmark Explorer */
+    .cond-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+    .cond-pills button {
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .cond-pills button.active { background: var(--cyan); color: #06131f; border-color: var(--cyan); }
+    .bars { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
+    .bar-row { display: grid; grid-template-columns: 155px 1fr 96px; gap: 10px; align-items: center; font-size: 13px; }
+    @media (max-width: 600px) { .bar-row { grid-template-columns: 115px 1fr 78px; font-size: 12px; } }
+    .bar-track { height: 22px; background: var(--surface-2); border-radius: 6px; overflow: hidden; position: relative; }
+    .bar-fill { height: 100%; border-radius: 6px; transition: width 0.25s ease; }
+    .bar-val { text-align: right; font-weight: 700; }
+    .callout {
+      margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px;
+      background: color-mix(in srgb, var(--cyan) 9%, var(--surface-2));
+      border-left: 3px solid var(--cyan);
+    }
+
+    /* Code & BibTeX */
+    pre {
+      margin: 0; padding: 16px; border-radius: 12px; overflow-x: auto;
+      background: #070b12; color: #e2e8f0; border: 1px solid var(--border);
+      font-family: "JetBrains Mono", "Consolas", monospace; font-size: 13px; line-height: 1.5;
+    }
+    footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 32px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <span class="badge">Living Research Repo · v1 Tennis</span>
+      <button class="theme-btn" id="themeToggle">Switch to Light Mode</button>
+    </div>
+
+    <header>
+      <h1>Where Is The Ball?</h1>
+      <p class="subtitle">
+        Feeding a causal ball tracker its own previous prediction as a glowing 10th input channel — and training it on its own mistakes via scheduled sampling.
+      </p>
+      <div class="author">Vinay · MIT License</div>
+      <div class="links">
+        <a class="pill primary" href="https://github.com/v1nayh3g/where-is-the-ball">GitHub Code</a>
+        <a class="pill" href="paper.pdf">Paper PDF</a>
+        <a class="pill" href="https://huggingface.co/v1nayh3g/where-is-the-ball">Hugging Face Weights</a>
+        <a class="pill" href="#bibtex">BibTeX</a>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <div class="kpi">
+        <div class="kpi-val">117.1 px</div>
+        <div class="kpi-lbl">Hint-SS 14-condition mean error (vs. 151.9 px TrackNetV2, 138.7 px No-Hint)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">8 / 14 Wins</div>
+        <div class="kpi-lbl">Significantly beats TrackNetV2 (Holm p &lt; 0.05) with <strong>0 losses</strong>; 14/14 vs. Hint-TF</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">6× Smoother</div>
+        <div class="kpi-lbl">38.1 px/f² degraded jitter vs. 232.3 px/f² for TrackNetV2 — no LSTM needed</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">Honest Caveat</div>
+        <div class="kpi-lbl">TrackNetV2 keeps higher Acc@10 (24.5% vs. 18.2%) when it sees the ball; Hint-SS prevents catastrophic misses</div>
+      </div>
+    </section>
+
+    <!-- Interactive Rally Explorer -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Interactive Closed-Loop Rally Explorer</h2>
+          <div class="muted">Fixed median-error test clip (#3, zero cherry-picking). Switch corruptions, scrub frame by frame, and watch the 10th hint channel guide the detector.</div>
+        </div>
+        <div class="seg" id="condSeg"></div>
+      </div>
+
+      <div class="explorer-grid">
+        <div>
+          <div class="viewport-wrap">
+            <canvas id="mainCanvas" width="768" height="432"></canvas>
+          </div>
+          <div class="transport">
+            <button id="playBtn">Pause</button>
+            <button id="prevBtn">←</button>
+            <button id="nextBtn">→</button>
+            <input type="range" id="scrubber" min="0" max="95" value="0" />
+            <span class="mono" id="frameLbl">Frame 135</span>
+            <select id="speedSel" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:5px 8px;font-size:12.5px;">
+              <option value="200">0.5× (5 fps)</option>
+              <option value="100" selected>1× (10 fps)</option>
+              <option value="55">1.8× (18 fps)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="brain-stack">
+          <div class="brain-box">
+            <div class="brain-title">
+              <span>10th Channel: Self-Hint (t−1 → t)</span>
+              <span class="mono" id="hintInfo">vis=1.00</span>
+            </div>
+            <canvas id="hintCanvas" width="256" height="144"></canvas>
+          </div>
+          <div class="brain-box">
+            <div class="brain-title">
+              <span>Predicted Heatmap P(x, y | t)</span>
+              <span class="mono" id="heatInfo">peak=--%</span>
+            </div>
+            <canvas id="heatCanvas" width="256" height="144"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="toggles">
+        <label class="chip"><input type="checkbox" id="togGT" checked /><span class="dot ring"></span>Ground Truth</label>
+        <label class="chip"><input type="checkbox" id="togHintSS" checked /><span class="dot" style="background:var(--cyan)"></span>Hint-SS (ours)</label>
+        <label class="chip"><input type="checkbox" id="togNoHint" checked /><span class="dot" style="background:var(--amber)"></span>No-Hint</label>
+        <label class="chip"><input type="checkbox" id="togTF" checked /><span class="dot" style="background:var(--rose)"></span>Hint-TF</label>
+        <label class="chip"><input type="checkbox" id="togNoise" /><span class="dot" style="background:var(--orange)"></span>Hint-Noise</label>
+        <label class="chip"><input type="checkbox" id="togAura" checked />Glowing Hint Overlay</label>
+        <label class="chip">Trail <input type="range" id="trailLen" min="0" max="15" value="10" style="width:70px;accent-color:var(--cyan)" /></label>
+      </div>
+
+      <div class="timeline-wrap">
+        <div class="brain-title" style="margin-bottom:4px">
+          <span>Frame-by-Frame Tracking Error (px at 1280×720, click anywhere to jump)</span>
+          <span class="mono" id="clipAvgLbl">Clip avg —</span>
+        </div>
+        <canvas id="errCanvas" width="1060" height="120"></canvas>
+        <div class="readout-row" id="readouts"></div>
+      </div>
+    </section>
+
+    <!-- Interactive 14-Condition Benchmark Explorer -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>14-Condition Benchmark Explorer</h2>
+          <div class="muted">Mean over 3 seeds on TrackNet tennis test games (21 clips). Click any condition or switch metrics to inspect trade-offs honestly.</div>
+        </div>
+        <div class="seg" id="metricSeg">
+          <button data-m="mean_px" class="active">Mean Error ↓</button>
+          <button data-m="median_px">Median Error ↓</button>
+          <button data-m="acc10">Acc@10 (%) ↑</button>
+          <button data-m="jitter">Jitter ↓</button>
+        </div>
+      </div>
+      <div class="cond-pills" id="condPills"></div>
+      <div class="bars" id="barsWrap"></div>
+      <div class="callout" id="benchCallout"></div>
+    </section>
+
+    <!-- Core Idea in 12 Lines -->
+    <section class="card">
+      <div class="card-head">
+        <h2>The Whole Trick in 12 Lines of PyTorch</h2>
+        <span class="muted">No LSTM. Zero-initialized 10th input channel. Linear scheduled sampling.</span>
+      </div>
+      <pre><code>for t in range(T):
+    # 1. Render previous prediction (or GT early in training) as a Gaussian hint blob
+    px, py, pv = prev[:, 0:1, None] * W, prev[:, 1:2, None] * H, prev[:, 2:3, None].clamp(0, 1)
+    hint = torch.exp(-((xx - px) ** 2 + (yy - py) ** 2) / (2 * sigma_px ** 2)) * pv
+
+    # 2. Concatenate [frame_{t-2}, frame_{t-1}, frame_t, hint] -> 10-channel ResNet-18 U-Net
+    coords, logits, feat = encoder(torch.cat([frames_3[:, t], hint[:, None]], dim=1))
+    pred = refine(coords, feat)
+
+    # 3. Scheduled sampling: decay p linearly 1 -> 0 over first 75% of training
+    use_gt = (torch.rand(B, 1, device=x.device) &lt; p).float() if training else 0.0
+    prev = use_gt * gt[:, t] + (1.0 - use_gt) * pred</code></pre>
+    </section>
+
+    <!-- BibTeX -->
+    <section class="card" id="bibtex">
+      <div class="card-head">
+        <h2>Citation</h2>
+        <button class="theme-btn" id="copyBib">Copy BibTeX</button>
+      </div>
+      <pre id="bibText">@misc{vinay2026whereistheball,
+  title  = {Where Was the Ball? Feeding a Tracker Its Own Predictions in Degraded Video},
+  author = {Vinay},
+  year   = {2026},
+  url    = {https://github.com/v1nayh3g/where-is-the-ball}
+}</pre>
+    </section>
+
+    <footer>
+      Built from frozen <code>results/v1_tennis/final/*.json</code> &amp; <code>predictions_s0.npz</code> · MIT License · Living repository (v2 multi-sport &amp; H.264 experiments coming next)
+    </footer>
+  </div>
+
+  <script>
+    const state = {
+      rally: null,
+      metrics: null,
+      cond: "blur",
+      frame: 0,
+      playing: true,
+      speedMs: 100,
+      lastTick: 0,
+      sprites: {},
+      benchCond: "ALL",
+      benchMetric: "mean_px",
+    };
+
+    const $ = id => document.getElementById(id);
+
+    // Theme toggle
+    $("themeToggle").addEventListener("click", () => {
+      const html = document.documentElement;
+      const next = html.dataset.theme === "dark" ? "light" : "dark";
+      html.dataset.theme = next;
+      $("themeToggle").textContent = next === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode";
+      drawTimeline();
+      renderBench();
+    });
+
+    $("copyBib").addEventListener("click", () => {
+      navigator.clipboard.writeText($("bibText").textContent);
+      $("copyBib").textContent = "Copied!";
+      setTimeout(() => ($("copyBib").textContent = "Copy BibTeX"), 1500);
+    });
+
+    function loadImg(src) {
+      return new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = rej;
+        im.src = src;
+      });
+    }
+
+    async function init() {
+      const [rally, metrics] = await Promise.all([
+        fetch("data/rally_clip3.json").then(r => r.json()),
+        fetch("data/metrics.json").then(r => r.json()),
+      ]);
+      state.rally = rally;
+      state.metrics = metrics;
+
+      // Condition switcher buttons
+      const seg = $("condSeg");
+      for (const [slug, obj] of Object.entries(rally.conditions)) {
+        const b = document.createElement("button");
+        b.textContent = obj.label;
+        b.dataset.slug = slug;
+        if (slug === state.cond) b.classList.add("active");
+        b.onclick = () => selectCond(slug);
+        seg.appendChild(b);
+      }
+
+      // Preload sprites for default condition first, then rest in background
+      await ensureSprite(state.cond);
+      for (const slug of Object.keys(rally.conditions)) {
+        if (slug !== state.cond) ensureSprite(slug);
+      }
+
+      // Transport & controls
+      $("scrubber").max = rally.num_frames - 1;
+      $("scrubber").oninput = e => { state.frame = +e.target.value; renderFrame(); };
+      $("playBtn").onclick = () => {
+        state.playing = !state.playing;
+        $("playBtn").textContent = state.playing ? "Pause" : "Play";
+      };
+      $("prevBtn").onclick = () => { state.playing = false; $("playBtn").textContent = "Play"; state.frame = (state.frame - 1 + rally.num_frames) % rally.num_frames; renderFrame(); };
+      $("nextBtn").onclick = () => { state.playing = false; $("playBtn").textContent = "Play"; state.frame = (state.frame + 1) % rally.num_frames; renderFrame(); };
+      $("speedSel").onchange = e => (state.speedMs = +e.target.value);
+      ["togGT", "togHintSS", "togNoHint", "togTF", "togNoise", "togAura", "trailLen"].forEach(id => {
+        $(id).addEventListener("input", () => { renderFrame(); drawTimeline(); });
+      });
+
+      // Clickable error timeline
+      $("errCanvas").addEventListener("pointerdown", e => {
+        const rect = $("errCanvas").getBoundingClientRect();
+        const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        state.frame = Math.round(frac * (rally.num_frames - 1));
+        state.playing = false;
+        $("playBtn").textContent = "Play";
+        renderFrame();
+      });
+
+      setupBenchmark();
+      renderFrame();
+      drawTimeline();
+      requestAnimationFrame(loop);
+    }
+
+    async function ensureSprite(slug) {
+      if (state.sprites[slug]) return state.sprites[slug];
+      const c = state.rally.conditions[slug];
+      const [framesImg, heatImg] = await Promise.all([loadImg(c.frames_sprite), loadImg(c.heat_sprite)]);
+      state.sprites[slug] = { framesImg, heatImg };
+      return state.sprites[slug];
+    }
+
+    async function selectCond(slug) {
+      state.cond = slug;
+      [...$("condSeg").children].forEach(b => b.classList.toggle("active", b.dataset.slug === slug));
+      await ensureSprite(slug);
+      renderFrame();
+      drawTimeline();
+    }
+
+    function errPx(pred, gt) {
+      return Math.hypot((pred[0] - gt[0]) * 1280, (pred[1] - gt[1]) * 720);
+    }
+
+    function activeModels() {
+      const list = [];
+      if ($("togTF").checked)     list.push(["hintNLTF", "Hint-TF",    "#fb7185"]);
+      if ($("togNoise").checked)  list.push(["hintNLCT", "Hint-Noise", "#f97316"]);
+      if ($("togNoHint").checked) list.push(["tracknet", "No-Hint",    "#fbbf24"]);
+      if ($("togHintSS").checked) list.push(["hintNL",   "Hint-SS",    "#38bdf8"]);
+      return list;
+    }
+
+    function renderFrame() {
+      const r = state.rally;
+      const sp = state.sprites[state.cond];
+      if (!r || !sp) return;
+      const i = state.frame;
+      const cObj = r.conditions[state.cond];
+      $("scrubber").value = i;
+      $("frameLbl").textContent = `Frame ${r.start_frame + i}`;
+
+      // 1. Main viewport canvas
+      const mc = $("mainCanvas");
+      const ctx = mc.getContext("2d");
+      const W = mc.width, H = mc.height;
+      const row = Math.floor(i / r.sprite_cols);
+      const col = i % r.sprite_cols;
+      ctx.drawImage(sp.framesImg, col * r.frame_w, row * r.frame_h, r.frame_w, r.frame_h, 0, 0, W, H);
+
+      // Glowing Hint Aura overlay
+      const [hx, hy, hv] = cObj.hint_prev[i];
+      if ($("togAura").checked && hv > 0.02) {
+        const gx = hx * W, gy = hy * H;
+        const rad = Math.max(24, (4.0 / 256) * W * 3.8);
+        const grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
+        grad.addColorStop(0, `rgba(56, 189, 248, ${(0.55 * hv).toFixed(2)})`);
+        grad.addColorStop(0.5, `rgba(56, 189, 248, ${(0.18 * hv).toFixed(2)})`);
+        grad.addColorStop(1, "rgba(56, 189, 248, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(gx, gy, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Trails + markers
+      const tLen = +$("trailLen").value;
+      const models = activeModels();
+      for (const [mkey, _, color] of models) {
+        const arr = cObj.preds[mkey];
+        const j0 = Math.max(0, i - tLen);
+        for (let j = j0; j < i; j++) {
+          const frac = (j - j0 + 1) / Math.max(1, i - j0);
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = 0.15 + 0.75 * frac * frac;
+          ctx.lineWidth = mkey === "hintNL" ? 3.2 : 2;
+          ctx.beginPath();
+          ctx.moveTo(arr[j][0] * W, arr[j][1] * H);
+          ctx.lineTo(arr[j + 1][0] * W, arr[j + 1][1] * H);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        const px = arr[i][0] * W, py = arr[i][1] * H;
+        ctx.fillStyle = color;
+        ctx.strokeStyle = "#080d14";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(px, py, mkey === "hintNL" ? 6.5 : 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Ground truth hollow white ring
+      const gt = r.gt[i];
+      if ($("togGT").checked && gt[2]) {
+        const gx = gt[0] * W, gy = gt[1] * H;
+        ctx.strokeStyle = "rgba(0,0,0,0.75)";
+        ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.arc(gx, gy, 11, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(gx, gy, 11, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      // 2. Hint Channel Brain Canvas (magma glow)
+      const hc = $("hintCanvas");
+      const hctx = hc.getContext("2d");
+      hctx.fillStyle = "#04020a";
+      hctx.fillRect(0, 0, hc.width, hc.height);
+      const hgx = hx * hc.width, hgy = hy * hc.height;
+      const hrad = 26;
+      const hgrad = hctx.createRadialGradient(hgx, hgy, 0, hgx, hgy, hrad);
+      hgrad.addColorStop(0, `rgba(252, 253, 191, ${hv.toFixed(2)})`);
+      hgrad.addColorStop(0.28, `rgba(241, 96, 93, ${(0.85 * hv).toFixed(2)})`);
+      hgrad.addColorStop(0.6, `rgba(114, 31, 129, ${(0.45 * hv).toFixed(2)})`);
+      hgrad.addColorStop(1, "rgba(4, 2, 10, 0)");
+      hctx.fillStyle = hgrad;
+      hctx.beginPath(); hctx.arc(hgx, hgy, hrad, 0, Math.PI * 2); hctx.fill();
+      $("hintInfo").textContent = `vis=${hv.toFixed(2)} (${Math.round(hx*1280)}, ${Math.round(hy*720)})`;
+
+      // 3. Predicted Heatmap Brain Canvas
+      const pc = $("heatCanvas");
+      const pctx = pc.getContext("2d");
+      pctx.drawImage(sp.heatImg, col * r.heat_w, row * r.heat_h, r.heat_w, r.heat_h, 0, 0, pc.width, pc.height);
+      $("heatInfo").textContent = `peak=${(cObj.heat_peak[i] * 100).toFixed(1)}%`;
+
+      // 4. Readouts + playhead on timeline
+      const readEl = $("readouts");
+      readEl.innerHTML = models.slice().reverse().map(([mkey, name, color]) => {
+        const e = errPx(cObj.preds[mkey][i], gt);
+        return `<div class="readout"><span><span class="dot" style="background:${color};margin-right:6px"></span>${name}</span><strong class="mono">${e.toFixed(1)} px</strong></div>`;
+      }).join("");
+      drawTimeline();
+    }
+
+    function drawTimeline() {
+      const r = state.rally;
+      if (!r) return;
+      const ec = $("errCanvas");
+      const ctx = ec.getContext("2d");
+      const W = ec.width, H = ec.height;
+      const dark = document.documentElement.dataset.theme === "dark";
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = dark ? "#0f1522" : "#f8fafc";
+      ctx.fillRect(0, 0, W, H);
+
+      const ymax = 280;
+      ctx.strokeStyle = dark ? "#243045" : "#dce4f0";
+      ctx.lineWidth = 1;
+      for (const v of [50, 150, 250]) {
+        const y = H - (v / ymax) * (H - 16) - 8;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+
+      const cObj = r.conditions[state.cond];
+      const models = activeModels();
+      const avgs = [];
+      for (const [mkey, name, color] of models) {
+        const arr = cObj.preds[mkey];
+        let sum = 0;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = mkey === "hintNL" ? 2.6 : 1.6;
+        ctx.beginPath();
+        for (let t = 0; t < r.num_frames; t++) {
+          const e = errPx(arr[t], r.gt[t]);
+          sum += e;
+          const x = (t / (r.num_frames - 1)) * W;
+          const y = H - (Math.min(e, ymax) / ymax) * (H - 16) - 8;
+          if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        avgs.push(`${name}: ${(sum / r.num_frames).toFixed(0)}px`);
+      }
+      $("clipAvgLbl").textContent = "96-frame avg — " + avgs.reverse().join(" · ");
+
+      // Playhead
+      const px = (state.frame / (r.num_frames - 1)) * W;
+      ctx.strokeStyle = dark ? "#ffffff" : "#0f172a";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); ctx.stroke();
+    }
+
+    function loop(ts) {
+      if (state.playing && state.rally && ts - state.lastTick >= state.speedMs) {
+        state.lastTick = ts;
+        state.frame = (state.frame + 1) % state.rally.num_frames;
+        renderFrame();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    // Benchmark explorer
+    function setupBenchmark() {
+      const pills = $("condPills");
+      const allBtn = document.createElement("button");
+      allBtn.textContent = "All 14 Avg";
+      allBtn.dataset.c = "ALL";
+      allBtn.classList.add("active");
+      allBtn.onclick = () => selectBenchCond("ALL");
+      pills.appendChild(allBtn);
+
+      for (const c of state.metrics.conditions) {
+        const b = document.createElement("button");
+        b.textContent = c.label;
+        b.dataset.c = c.key;
+        b.onclick = () => selectBenchCond(c.key);
+        pills.appendChild(b);
+      }
+
+      [...$("metricSeg").children].forEach(b => {
+        b.onclick = () => {
+          state.benchMetric = b.dataset.m;
+          [...$("metricSeg").children].forEach(x => x.classList.toggle("active", x === b));
+          renderBench();
+        };
+      });
+      renderBench();
+    }
+
+    function selectBenchCond(cKey) {
+      state.benchCond = cKey;
+      [...$("condPills").children].forEach(b => b.classList.toggle("active", b.dataset.c === cKey));
+      renderBench();
+    }
+
+    function renderBench() {
+      const m = state.metrics;
+      if (!m) return;
+      const dark = document.documentElement.dataset.theme === "dark";
+      const metric = state.benchMetric;
+      const cond = state.benchCond;
+
+      const rows = m.models.map(mod => {
+        let val = 0;
+        if (cond === "ALL") {
+          if (metric === "mean_px") val = mod.avg14_px;
+          else if (metric === "acc10") val = +(Object.values(mod.per_cond).reduce((a, b) => a + b.acc10, 0) / 14).toFixed(1);
+          else if (metric === "median_px") val = +(Object.values(mod.per_cond).reduce((a, b) => a + b.median_px, 0) / 14).toFixed(1);
+          else val = mod.deg_jitter;
+        } else {
+          val = mod.per_cond[cond][metric];
+        }
+        return { mod, val };
+      });
+
+      const higherBetter = metric === "acc10";
+      rows.sort((a, b) => higherBetter ? b.val - a.val : a.val - b.val);
+      const maxV = Math.max(...rows.map(r => r.val), 1);
+      const unit = metric === "acc10" ? "%" : metric === "jitter" ? " px/f²" : " px";
+
+      $("barsWrap").innerHTML = rows.map(({ mod, val }) => {
+        const pct = Math.max(3, (val / maxV) * 100);
+        const col = dark ? mod.color_dark : mod.color_light;
+        const badge = (cond !== "ALL" && mod.key !== "hintNL" && mod.per_cond[cond].vs_hint_verdict === 1) ? " · Hint-SS wins*" : "";
+        return `
+          <div class="bar-row">
+            <div style="font-weight:${mod.key === "hintNL" ? 800 : 600}">${mod.name}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${col};opacity:${mod.key === "hintNL" ? 1 : 0.78}"></div></div>
+            <div class="bar-val mono">${val.toFixed(1)}${unit}</div>
+          </div>`;
+      }).join("");
+
+      const notes = {
+        mean_px: "Mean error penalizes catastrophic misses. Hint-SS beats TrackNetV2 in 8/14 conditions (all severe & unseen corruptions) with 0 losses, and beats Hint-TF & Hint-Noise in 14/14.",
+        median_px: "Median error reflects typical on-target precision. TrackNetV2 is sharper when the ball is clear (3.6 px vs 9.4 px on clean), while Hint-SS holds much lower median error under heavy degradation (89.5 vs 119.5 px).",
+        acc10: "Honest trade-off: TrackNetV2 keeps higher Acc@10 (frames within 10 px) even on degraded clips (24.5% vs 18.2%). Hint-SS trades a little peak sharpness to eliminate catastrophic jumps.",
+        jitter: "Acceleration error measures frame-to-frame jumpiness. Hint-SS cuts degraded jitter by ~6× compared to TrackNetV2 (38.1 vs 232.3 px/f²) without needing an LSTM.",
+      };
+      $("benchCallout").textContent = notes[metric];
+    }
+
+    init();
+  </script>
+</body>
+</html>

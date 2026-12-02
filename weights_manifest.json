@@ -1,0 +1,103 @@
+{
+  "release_tag": "v1.0-cs652",
+  "github_repo": "v1nayh3g/where-is-the-ball",
+  "huggingface_repo": "v1nayh3g/where-is-the-ball",
+  "files": {
+    "hintNLCT_s0.pt": {
+      "bytes": 14828008,
+      "sha256": "53cd0dfc8341138132947cb6af919c60b26cc011865ac9d8252c48d9b8c95259",
+      "urls": {
+        "github": "https://github.com/v1nayh3g/where-is-the-ball/releases/download/v1.0-cs652/hintNLCT_s0.pt",
+        "hf": "https://huggingface.co/v1nayh3g/where-is-the-ball/resolve/main/v1_tennis/hintNLCT_s0.pt"
+      }
+    },
+    "hintNLCT_s1.pt": {
+      "bytes": 14828008,
+      "sha256": "94aff861cd83f7764d2a83394c6c116abc8de1f329d70c35921b58c63306ebe9",
+      "urls": {
+        "github": "https://github.com/v1nayh3g/where-is-the-ball/releases/download/v1.0-cs652/hintNLCT_s1.pt",
+        "hf": "https://huggingface.co/v1nayh3g/where-is-the-ball/resolve/main/v1_tennis/hintNLCT_s1.pt"
+      }
+    },
+    "hintNLCT_s2.pt": {
+      "bytes": 14828008,
+      "sha256": "05a4d6b254804fe4fe20d1a3529fd3d80670dc6102c787bbbb0531989172cd1d",
+      "urls": {
+        "github": "https://github.com/v1nayh3g/where-is-the-ball/releases/download/v1.0-cs652/hintNLCT_s2.pt",
+        "hf": "https://huggingface.co/v1nayh3g/where-is-the-ball/resolve/main/v1_tennis/hintNLCT_s2.pt"
+      }
+    },
+    "hintNLTF_s0.pt": {
+      "bytes": 14828008,
+      "sha256": "ff7b5c1a81eeb38a797b9100310028695101e4327ddfb5335fe7d52b29251232",
+      "urls": {
+        "github": "https://github.com/v1nayh3g/where-is-the-ball/releases/download/v1.0-cs652/hintNLTF_s0.pt",
+        "hf": "https://huggingface.co/v1nayh3g/where-is-the-ball/resolve/main/v1_tennis/hintNLTF_s0.pt"
+      }
+    },
+    "hintNLTF_s1.pt": {
+      "bytes": 14828008,
+      "sha256": "b4abfce69591944e226b5924edc5e56b76102231efe2bea60b35d0a2d51d8592",
+      "urls": {
+        "github": "https://github.com/v1nayh3g/where-is-the-ball/releases/download/v1.0-cs652/hintNLTF_s1.pt",
+        "hf": "https://huggingface.co/v1nayh3g/where-is-the-ball/resolve/main/v1_tennis/hintNLTF_s1.pt"
+      }
+    },
+    "hintNLTF_s2.pt": {
+      "bytes": 14828008,
+      "sha256": "1d03b373936b0b874f5755f1a8886e88daee60a6b52a7fbea7fc115669bf9ebf",
+      "urls": {
+        "github": "https://github.com/v1nayh3g/where-is-the-ball/releases/download/v1.0-cs652/hintNLTF_s2.pt",
+        "hf": "https://huggingface.co/v1nayh3g/where-is-the-ball/resolve/main/v1_tennis/hintNLTF_s2.pt"
+      }
+    },
+    "hintNL_s0.pt": {
+      "bytes": 14827770,
+      "sha256": "4460d63d12bef6e8d731087335e4f0e2f8bb263eb4016fed9ae58e0938dec7e9",
+      "urls": {
+        "github": "https://github.com/v1nayh3g/where-is-the-ball/releases/download/v1.0-cs652/hintNL_s0.pt",
+        "hf": "https://huggingface.co/v1nayh3g/where-is-the-ball/resolve/main/v1_tennis/hintNL_s0.pt"
+      }
+    },
+    "hintNL_s1.pt": {
+      "bytes": 14827770,
+      "sha256": "3914be8ccbf544a3cee3cc76f2803db0e4ebe1959779ea6f1107f943b589b9f2",
+      "urls": {
+        "github": "https://github.com/v1nayh3g/where-is-the-ball/releases/download/v1.0-cs652/hintNL_s1.pt",
+        "hf": "https://huggingface.co/v1nayh3g/where-is-the-ball/resolve/main/v1_tennis/hintNL_s1.pt"
+      }
+    },
+    "hintNL_s2.pt": {
+      "bytes": 14827770,
+      "sha256": "40a4a604e47280a1de8a19b1d12820c62df2dac77df2f78b6679baf7f71be14b",
+      "urls": {
+        "github": "https://github.com/v1nayh3g/where-is-the-ball/releases/download/v1.0-cs652/hintNL_s2.pt",
+        "hf": "https://huggingface.co/v1nayh3g/where-is-the-ball/resolve/main/v1_tennis/hintNL_s2.pt"
+      }
+    },
+    "tracknet_s0.pt": {
+      "bytes": 13744862,
+      "sha256": "4783797c04d91e3c1c4448a785d1f8c8a95591218b9fc8f9e08778dc33412f94",
+      "urls": {
+        "github": "https://github.com/v1nayh3g/where-is-the-ball/releases/download/v1.0-cs652/tracknet_s0.pt",
+        "hf": "https://huggingface.co/v1nayh3g/where-is-the-ball/resolve/main/v1_tennis/tracknet_s0.pt"
+      }
+    },
+    "tracknet_s1.pt": {
+      "bytes": 13744862,
+      "sha256": "4c5c945656564f3d514eff4835e31a0dad7278d608d1bd527323a3fe4c0ec27c",
+      "urls": {
+        "github": "https://github.com/v1nayh3g/where-is-the-ball/releases/download/v1.0-cs652/tracknet_s1.pt",
+        "hf": "https://huggingface.co/v1nayh3g/where-is-the-ball/resolve/main/v1_tennis/tracknet_s1.pt"
+      }
+    },
+    "tracknet_s2.pt": {
+      "bytes": 13744862,
+      "sha256": "044d1cdb4f215dad22f62c9a286b6f5d9d901ddc722722dc02a06aff12a2bdfa",
+      "urls": {
+        "github": "https://github.com/v1nayh3g/where-is-the-ball/releases/download/v1.0-cs652/tracknet_s2.pt",
+        "hf": "https://huggingface.co/v1nayh3g/where-is-the-ball/resolve/main/v1_tennis/tracknet_s2.pt"
+      }
+    }
+  }
+}

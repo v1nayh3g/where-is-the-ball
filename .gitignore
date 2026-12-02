@@ -1,0 +1,22 @@
+# Checkpoints live on GitHub Releases & Hugging Face Hub (never commit weights to git)
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+
+# Datasets (never redistribute raw/prepared sports video datasets)
+src/data/
+data/
+raw_data/
+*.npz
+!results/v1_tennis/predictions_s0.npz
+
+# Generated outputs & scratch
+out/
+results/reproduced/
+hf_stage/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+Thumbs.db
