@@ -12,18 +12,18 @@ datasets:
 library_name: pytorch
 ---
 
-# Where Is The Ball? — Pretrained Checkpoints (v1 Tennis)
+# Where Is The Ball? Pretrained checkpoints (v1, tennis)
 
-Pretrained PyTorch checkpoints for **Where Is The Ball? Feeding a Tracker Its Own Predictions in Degraded Video**.
+Pretrained PyTorch checkpoints for Where Is The Ball? Feeding a Tracker Its Own Predictions in Degraded Video.
 
-- **GitHub Repo:** https://github.com/v1nayh3g/where-is-the-ball
-- **Interactive Web Explorer:** https://v1nayh3g.github.io/where-is-the-ball/
-- **Author:** Vinay
-- **License:** MIT
+- GitHub Repo: https://github.com/v1nayh3g/where-is-the-ball
+- Interactive Web Explorer: https://v1nayh3g.github.io/where-is-the-ball/
+- Author: Vinay
+- License: MIT
 
 ## Model Summary
 
-**Hint-SS (`hintNL`)** is a causal 3-frame ResNet-18 U-Net ball tracker that renders its own previous predicted position as a Gaussian blob (&sigma; = 4 px at 256&times;144, scaled by predicted visibility) into a zero-initialized 10th input channel, trained with linear scheduled sampling (decaying teacher forcing probability from 1 to 0 over the first 75% of training). No LSTM is used.
+Hint-SS (`hintNL`) is a causal 3-frame ResNet-18 U-Net ball tracker that renders its own previous predicted position as a Gaussian blob (&sigma; = 4 px at 256&times;144, scaled by predicted visibility) into a zero-initialized 10th input channel, trained with linear scheduled sampling (decaying teacher forcing probability from 1 to 0 over the first 75% of training). No LSTM is used.
 
 ## Released Checkpoints (`v1_tennis/`, 12 files, ~14.5 MB each)
 
